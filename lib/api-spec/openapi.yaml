@@ -1,0 +1,1754 @@
+openapi: 3.1.0
+info:
+  title: Api
+  version: 0.1.0
+  description: PropLens AI research API
+servers:
+  - url: /api
+paths:
+  /ai/status:
+    get:
+      operationId: getAiStatus
+      responses:
+        "200":
+          description: AI availability and safeguards for this browser; never makes a provider request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiStatus" }
+  /ai/ask:
+    post:
+      operationId: askAi
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AiResearchInput" }
+      responses:
+        "200":
+          description: Grounded explanation with backend evidence and proposed validated actions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AiResearchAnswer" }
+        "400": { description: Invalid context or question }
+        "403": { description: AI disabled or cross-site request }
+        "409": { description: Research context changed }
+        "429": { description: Rate or concurrency limit reached }
+        "503": { description: Provider or verified data unavailable }
+  /methodology:
+    get:
+      operationId: getMethodology
+      responses:
+        "200":
+          description: Reviewed static methodology and supplied independent holdout metrics; no AI request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Methodology" }
+  /healthz:
+    get:
+      operationId: healthCheck
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HealthStatus" }
+  /nfl/status:
+    get:
+      operationId: getNflStatus
+      responses:
+        "200":
+          description: Data coverage, last successful synchronization and latest completed game
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NflStatus" }
+  /nfl/players:
+    get:
+      operationId: searchPlayers
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: team, in: query, schema: { type: string } }
+        - { name: teams, in: query, schema: { type: string }, description: "Comma-separated team abbreviations; a player from any of them matches." }
+        - { name: position, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        "200":
+          description: NFL players that have game statistics in the database
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/PlayerSummary" }
+  /nfl/player:
+    get:
+      operationId: getPlayerProfile
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string } }
+        - { name: season, in: query, schema: { type: integer } }
+        - { name: seasonType, in: query, schema: { type: string, enum: [REG, POST] } }
+      responses:
+        "200":
+          description: Season totals, per-game averages, recent form and game log for one player
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerProfile" }
+  /nfl/teams:
+    get:
+      operationId: listTeams
+      parameters:
+        - { name: season, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: All 32 teams with their regular-season record
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/TeamListItem" }
+  /nfl/team:
+    get:
+      operationId: getTeamPage
+      parameters:
+        - { name: abbr, in: query, required: true, schema: { type: string } }
+        - { name: season, in: query, schema: { type: integer } }
+        - { name: seasonType, in: query, schema: { type: string, enum: [REG, POST] } }
+      responses:
+        "200":
+          description: Record, standings, offense, defense, rankings, schedule and game log
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TeamPage" }
+  /nfl/standings:
+    get:
+      operationId: getStandings
+      parameters:
+        - { name: season, in: query, schema: { type: integer } }
+      responses:
+        "200":
+          description: Regular-season standings by division
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Standings" }
+  /nfl/week:
+    get:
+      operationId: getWeek
+      parameters:
+        - { name: season, in: query, schema: { type: integer } }
+        - { name: week, in: query, schema: { type: integer } }
+        - { name: seasonType, in: query, schema: { type: string, enum: [REG, POST] } }
+      responses:
+        "200":
+          description: Every game in one NFL week, with kickoff, outcome and any stored market line
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/WeekBoard" }
+        "404": { description: No games for that season }
+  /nfl/weather:
+    get:
+      operationId: getGameWeather
+      parameters:
+        - { name: gameId, in: query, required: true, schema: { type: string } }
+      responses:
+        "200":
+          description: Stored pregame forecast plus roof context for one game's stadium, or an explicit indoors/unavailable state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GameWeather" }
+        "404": { description: No such game }
+  /research/analyze:
+    post:
+      operationId: analyzeResearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResearchSettings" }
+      responses:
+        "200":
+          description: Calculated comparison and sensitivity
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Analysis" }
+  /research/saved:
+    get:
+      operationId: listSavedResearch
+      responses:
+        "200":
+          description: Browser-private saved research
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SavedResearch" }
+    post:
+      operationId: saveResearch
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResearchInput" }
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedResearch" }
+  /research/saved/{id}:
+    patch:
+      operationId: updateSavedResearch
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ResearchUpdate" }
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SavedResearch" }
+    delete:
+      operationId: deleteSavedResearch
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      responses:
+        "204": { description: Deleted }
+  /research/insights:
+    post:
+      operationId: getResearchInsights
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/InsightInput" }
+      responses:
+        "200":
+          description: Grounded AI explanation
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Insight" }
+  /data-sources:
+    get:
+      operationId: getDataSources
+      responses:
+        "200":
+          description: Provenance and coverage
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/DataSource" }
+  /predictions/readiness:
+    get:
+      operationId: getPredictionReadiness
+      responses:
+        "200":
+          description: Whether the prediction engine is running, which snapshot it loaded, and how current that snapshot is
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PredictionReadiness" }
+  /predictions/player:
+    get:
+      operationId: getPlayerPredictions
+      parameters:
+        - { name: id, in: query, required: true, schema: { type: string, maxLength: 80 } }
+        - { name: line, in: query, schema: { type: number } }
+      responses:
+        "200":
+          description: Upcoming matchup and a projection for every prop modelled for this player's position
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PlayerPredictionBoard" }
+        "404": { description: Player not found }
+        "409": { description: "No upcoming fixture, or a position the model does not cover" }
+        "503": { description: Prediction engine unavailable }
+  /predictions/project:
+    post:
+      operationId: projectProp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ProjectionRequest" }
+      responses:
+        "200":
+          description: One projection for a single prop, with its interval, outcome probabilities and factor contributions
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Prediction" }
+        "400": { description: "Invalid request, unsupported prop, or unknown factor" }
+        "404": { description: Player not found }
+        "409": { description: No upcoming fixture or ineligible matchup }
+        "503": { description: Prediction engine unavailable }
+  /best-bets:
+    get:
+      operationId: getBestBets
+      parameters:
+        - { name: prop, in: query, schema: { $ref: "#/components/schemas/PredictionProp" } }
+        - { name: direction, in: query, schema: { type: string, enum: [over, under] } }
+      responses:
+        "200":
+          description: Fresh current-line model discrepancies, or an honest empty state with cache coverage
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BestBetsResponse" }
+  /parlay/estimate:
+    post:
+      operationId: estimateParlay
+      description: Recomputes default-model probabilities and verifies selected sportsbook lines against the fresh local cache. Never calls a provider.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ParlayEstimateRequest" }
+      responses:
+        "200":
+          description: Per-leg validation and an independence-based research estimate when every selection is current
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParlayEstimateResponse" }
+        "400": { description: Invalid or duplicate selection }
+  /sportsbook/budget:
+    get:
+      operationId: getSportsbookBudget
+      responses:
+        "200":
+          description: "The sportsbook credit ledger: the app cap, what has been spent this month, the provider balance and whether spending is blocked"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SportsbookBudget" }
+  /sportsbook/game:
+    get:
+      operationId: getSportsbookGame
+      parameters:
+        - { name: gameId, in: query, required: true, schema: { type: string, maxLength: 60 } }
+      responses:
+        "200":
+          description: Cached sportsbook market for one game, or an empty result when nothing is cached. Never fetches from the provider.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SportsbookGameView" }
+  /sportsbook/prop:
+    get:
+      operationId: getSportsbookProp
+      parameters:
+        - { name: gameId, in: query, required: true, schema: { type: string, maxLength: 60 } }
+        - { name: playerId, in: query, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: prop, in: query, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: projection, in: query, schema: { type: number } }
+        - { name: established, in: query, schema: { type: boolean } }
+      responses:
+        "200":
+          description: Cached sportsbook lines for one player and statistic, grouped by threshold, with the model-to-market gap and any cached history. Never fetches from the provider.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SportsbookPropView" }
+  /sportsbook/history:
+    get:
+      operationId: getSportsbookHistory
+      parameters:
+        - { name: playerId, in: query, required: true, schema: { type: string, maxLength: 40 } }
+        - { name: prop, in: query, required: true, schema: { type: string, maxLength: 40 } }
+      responses:
+        "200":
+          description: Cached historical sportsbook lines for one player and statistic, graded against this database own statistics
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SportsbookHistoryView" }
+  /sportsbook/refresh:
+    post:
+      operationId: refreshSportsbook
+      description: Administrator only. Fetches one game of prop lines, one game of market lines, or one player market of history, reserving credits before the request leaves the server. Disabled unless the server has an admin key configured.
+      parameters:
+        - { name: x-proplens-admin-key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SportsbookRefreshRequest" }
+      responses:
+        "200":
+          description: What was fetched, what was written, and the credit ledger afterwards
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SportsbookRefreshResult" }
+        "400": { description: Invalid request }
+        "403": { description: The admin key did not match }
+        "503": { description: Sportsbook refresh is not configured on this server }
+  /sportsbook/review:
+    post:
+      operationId: reviewSportsbookBudget
+      description: Administrator only. Clears a credit block after review, or records a provider balance read elsewhere.
+      parameters:
+        - { name: x-proplens-admin-key, in: header, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SportsbookReviewRequest" }
+      responses:
+        "200":
+          description: The credit ledger after the review
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SportsbookBudget" }
+        "400": { description: Invalid request }
+        "403": { description: The admin key did not match }
+        "503": { description: Sportsbook refresh is not configured on this server }
+  /research/performance:
+    post:
+      operationId: runPerformanceLab
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/PerformanceRequest" }
+      responses:
+        "200":
+          description: Original versus hypothetically adjusted statistics for one player and season, built from the reconciled play ledger. Never changes the official box score and never counts a missing ledger as zero.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PerformanceResult" }
+        "400": { description: Invalid request or unsupported statistic }
+        "404": { description: Player not found }
+components:
+  schemas:
+    AiStatus:
+      type: object
+      required: [enabled, reason, model, provider, requestsPerMinute, maxConcurrentRequests, maxHistory, maxOutputTokens, maxTools, requestsToday, requestsPerDay, requestsRemainingToday]
+      properties:
+        enabled: { type: boolean }
+        reason: { type: ["string", "null"] }
+        model: { type: string }
+        provider: { type: string }
+        requestsPerMinute: { type: integer }
+        maxConcurrentRequests: { type: integer }
+        maxHistory: { type: integer }
+        maxOutputTokens: { type: integer }
+        maxTools: { type: integer }
+        requestsToday: { type: integer }
+        requestsPerDay: { type: integer }
+        requestsRemainingToday: { type: integer }
+    AiResearchContext:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string, enum: [projection, parlay, research] }
+        projectionRequest: { $ref: "#/components/schemas/ProjectionRequest" }
+        researchSettings: { $ref: "#/components/schemas/ResearchSettings" }
+        legs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ParlayEstimateLegRequest" }
+    AiResearchInput:
+      type: object
+      required: [context, mode, question]
+      properties:
+        context: { $ref: "#/components/schemas/AiResearchContext" }
+        mode: { type: string, enum: [initial, refresh, chat] }
+        question: { type: string, minLength: 1, maxLength: 1200 }
+        conversationId: { type: string, maxLength: 80 }
+    AiEvidence:
+      type: object
+      required: [id, label, display, source, asOf]
+      properties:
+        id: { type: string }
+        label: { type: string }
+        display: { type: string }
+        source: { type: string }
+        asOf: { type: string }
+    AiToolResult:
+      type: object
+      required: [tool, status, summary, evidenceIds]
+      properties:
+        tool: { type: string }
+        status: { type: string, enum: [ok, unavailable, invalid] }
+        summary: { type: string }
+        evidenceIds: { type: array, items: { type: string } }
+    AiResearchAction:
+      type: object
+      required: [id, type, label, targetKey, disabledFactors, lastN]
+      properties:
+        id: { type: string }
+        type: { type: string, enum: [set_factors, show_games] }
+        label: { type: string }
+        targetKey: { type: string }
+        disabledFactors: { type: array, items: { type: string } }
+        lastN: { type: ["integer", "null"], minimum: 1, maximum: 20 }
+    AiResearchAnswer:
+      type: object
+      required: [answer, conversationId, contextKey, model, cached, providerRequests, evidence, tools, actions, warnings]
+      properties:
+        answer: { type: string }
+        conversationId: { type: string }
+        contextKey: { type: string }
+        model: { type: string }
+        cached: { type: boolean }
+        providerRequests: { type: integer }
+        evidence: { type: array, items: { $ref: "#/components/schemas/AiEvidence" } }
+        tools: { type: array, items: { $ref: "#/components/schemas/AiToolResult" } }
+        actions: { type: array, items: { $ref: "#/components/schemas/AiResearchAction" } }
+        warnings: { type: array, items: { type: string } }
+    ValidationMetric:
+      type: object
+      required: [prop, cohort, n, baselineMae, modelMae, bias, coverage, meanWidth, brier]
+      properties:
+        prop: { type: string }
+        cohort: { type: string }
+        n: { type: integer }
+        baselineMae: { type: number }
+        modelMae: { type: number }
+        bias: { type: number }
+        coverage: { type: number }
+        meanWidth: { type: number }
+        brier: { type: number }
+    FactorGuide:
+      type: object
+      required: [key, label, measures, calculation, contribution, limitations, inModel]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        measures: { type: string }
+        calculation: { type: string }
+        contribution: { type: string }
+        limitations: { type: string }
+        inModel: { type: boolean }
+    Methodology:
+      type: object
+      required: [modelVersion, validationSource, trainSeasons, calibrationSeason, holdoutSeason, metrics, factors, limitations]
+      properties:
+        modelVersion: { type: string }
+        validationSource: { type: string }
+        trainSeasons: { type: string }
+        calibrationSeason: { type: integer }
+        holdoutSeason: { type: integer }
+        metrics: { type: array, items: { $ref: "#/components/schemas/ValidationMetric" } }
+        factors: { type: array, items: { $ref: "#/components/schemas/FactorGuide" } }
+        limitations: { type: array, items: { type: string } }
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string }
+    StatLine:
+      type: object
+      description: Statistic key to value. A missing key or null means the source reported no value; 0 is a real zero.
+      additionalProperties: { type: ["number", "null"] }
+    LatestGame:
+      type: object
+      required: [id, season, week, seasonType, date, awayTeam, homeTeam, awayScore, homeScore]
+      properties:
+        id: { type: string }
+        season: { type: integer }
+        week: { type: integer }
+        seasonType: { type: string }
+        date: { type: string }
+        awayTeam: { type: string }
+        homeTeam: { type: string }
+        awayScore: { type: integer }
+        homeScore: { type: integer }
+    SyncAttempt:
+      type: object
+      required: [at, status, trigger, error]
+      properties:
+        at: { type: string }
+        status: { type: string }
+        trigger: { type: string }
+        error: { type: ["string", "null"] }
+    SeasonCoverage:
+      type: object
+      required: [season, games, completedGames, playerGameRows, playerSeasonRows, teamGameRows, teamSeasonRows, rosterRows]
+      properties:
+        season: { type: integer }
+        games: { type: integer }
+        completedGames: { type: integer }
+        playerGameRows: { type: integer }
+        playerSeasonRows: { type: integer }
+        teamGameRows: { type: integer }
+        teamSeasonRows: { type: integer }
+        rosterRows: { type: integer }
+    NflStatus:
+      type: object
+      required: [currentSeason, seasons, lastSuccessfulSyncAt, lastAttempt, latestGame, upstreamUpdatedAt, totals, coverage, syncSchedule]
+      properties:
+        currentSeason: { type: ["integer", "null"] }
+        seasons: { type: array, items: { type: integer } }
+        lastSuccessfulSyncAt: { type: ["string", "null"] }
+        lastAttempt: { oneOf: [{ $ref: "#/components/schemas/SyncAttempt" }, { type: "null" }] }
+        latestGame: { oneOf: [{ $ref: "#/components/schemas/LatestGame" }, { type: "null" }] }
+        upstreamUpdatedAt: { type: ["string", "null"] }
+        totals:
+          type: object
+          required: [teams, players, playersWithStats, games, completedGames, playerGameRows, playerSeasonRows, teamGameRows, teamSeasonRows, rosterRows]
+          properties:
+            teams: { type: integer }
+            players: { type: integer }
+            playersWithStats: { type: integer }
+            games: { type: integer }
+            completedGames: { type: integer }
+            playerGameRows: { type: integer }
+            playerSeasonRows: { type: integer }
+            teamGameRows: { type: integer }
+            teamSeasonRows: { type: integer }
+            rosterRows: { type: integer }
+        coverage: { type: array, items: { $ref: "#/components/schemas/SeasonCoverage" } }
+        syncSchedule: { type: string }
+    PlayerSummary:
+      type: object
+      required: [id, name, team, position, headshot, firstSeason, lastSeason, games]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        team: { type: ["string", "null"] }
+        position: { type: ["string", "null"] }
+        headshot: { type: ["string", "null"] }
+        firstSeason: { type: integer }
+        lastSeason: { type: integer }
+        games: { type: integer }
+    PlayerDetail:
+      type: object
+      required: [id, name, team, position, headshot, birthDate, college, height, weight, jersey, status, rookieSeason]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        team: { type: ["string", "null"] }
+        position: { type: ["string", "null"] }
+        headshot: { type: ["string", "null"] }
+        birthDate: { type: ["string", "null"] }
+        college: { type: ["string", "null"] }
+        height: { type: ["string", "null"] }
+        weight: { type: ["string", "null"] }
+        jersey: { type: ["string", "null"] }
+        status: { type: ["string", "null"] }
+        rookieSeason: { type: ["integer", "null"] }
+    SeasonOption:
+      type: object
+      required: [season, seasonType, games, team]
+      properties:
+        season: { type: integer }
+        seasonType: { type: string, enum: [REG, POST] }
+        games: { type: integer }
+        team: { type: ["string", "null"] }
+    StatDef:
+      type: object
+      required: [key, label, agg]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        agg: { type: string, enum: [sum, max] }
+    StatGroup:
+      type: object
+      required: [key, label, stats]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        stats: { type: array, items: { $ref: "#/components/schemas/StatDef" } }
+    StatAggregate:
+      type: object
+      required: [total, average, max, count]
+      properties:
+        total: { type: ["number", "null"] }
+        average: { type: ["number", "null"] }
+        max: { type: ["number", "null"] }
+        count: { type: integer }
+    AggregateMap:
+      type: object
+      additionalProperties: { $ref: "#/components/schemas/StatAggregate" }
+    PlayerGame:
+      type: object
+      required: [gameId, season, seasonType, week, date, team, opponent, home, result, teamScore, opponentScore, stats]
+      properties:
+        gameId: { type: string }
+        season: { type: integer }
+        seasonType: { type: string }
+        week: { type: integer }
+        date: { type: string }
+        team: { type: string }
+        opponent: { type: string }
+        home: { type: boolean }
+        result: { type: ["string", "null"] }
+        teamScore: { type: ["integer", "null"] }
+        opponentScore: { type: ["integer", "null"] }
+        stats: { $ref: "#/components/schemas/StatLine" }
+    CareerSeason:
+      type: object
+      required: [season, seasonType, team, games, totals]
+      properties:
+        season: { type: integer }
+        seasonType: { type: string, enum: [REG, POST] }
+        team: { type: ["string", "null"] }
+        games: { type: integer }
+        totals: { $ref: "#/components/schemas/StatLine" }
+    PlayerProfile:
+      type: object
+      required: [player, seasons, selection, groups, season, last5, last10, games, career, sourceSeason, source]
+      properties:
+        player: { $ref: "#/components/schemas/PlayerDetail" }
+        seasons: { type: array, items: { $ref: "#/components/schemas/SeasonOption" } }
+        selection:
+          type: object
+          required: [season, seasonType]
+          properties:
+            season: { type: integer }
+            seasonType: { type: string, enum: [REG, POST] }
+        groups: { type: array, items: { $ref: "#/components/schemas/StatGroup" } }
+        season: { $ref: "#/components/schemas/AggregateMap" }
+        last5: { $ref: "#/components/schemas/AggregateMap" }
+        last10: { $ref: "#/components/schemas/AggregateMap" }
+        games: { type: array, items: { $ref: "#/components/schemas/PlayerGame" } }
+        career: { type: array, items: { $ref: "#/components/schemas/CareerSeason" } }
+        sourceSeason: { oneOf: [{ $ref: "#/components/schemas/StatLine" }, { type: "null" }] }
+        source: { type: string }
+    TeamInfo:
+      type: object
+      required: [abbr, name, nick, conference, division, color, logo]
+      properties:
+        abbr: { type: string }
+        name: { type: string }
+        nick: { type: string }
+        conference: { type: string }
+        division: { type: string }
+        color: { type: ["string", "null"] }
+        logo: { type: ["string", "null"] }
+    Wlt:
+      type: object
+      required: [wins, losses, ties]
+      properties:
+        wins: { type: integer }
+        losses: { type: integer }
+        ties: { type: integer }
+    Record:
+      type: object
+      required: [games, wins, losses, ties, winPct, pointsFor, pointsAgainst, home, away, division]
+      properties:
+        games: { type: integer }
+        wins: { type: integer }
+        losses: { type: integer }
+        ties: { type: integer }
+        winPct: { type: ["number", "null"] }
+        pointsFor: { type: integer }
+        pointsAgainst: { type: integer }
+        home: { $ref: "#/components/schemas/Wlt" }
+        away: { $ref: "#/components/schemas/Wlt" }
+        division: { $ref: "#/components/schemas/Wlt" }
+    TeamListItem:
+      type: object
+      required: [team, record]
+      properties:
+        team: { $ref: "#/components/schemas/TeamInfo" }
+        record: { $ref: "#/components/schemas/Record" }
+    StandingRow:
+      type: object
+      required: [team, record, divisionRank, conferenceRank]
+      properties:
+        team: { $ref: "#/components/schemas/TeamInfo" }
+        record: { $ref: "#/components/schemas/Record" }
+        divisionRank: { type: integer }
+        conferenceRank: { type: integer }
+    DivisionStandings:
+      type: object
+      required: [conference, division, teams]
+      properties:
+        conference: { type: string }
+        division: { type: string }
+        teams: { type: array, items: { $ref: "#/components/schemas/StandingRow" } }
+    Standings:
+      type: object
+      required: [season, completedGames, divisions, note]
+      properties:
+        season: { type: integer }
+        completedGames: { type: integer }
+        divisions: { type: array, items: { $ref: "#/components/schemas/DivisionStandings" } }
+        note: { type: string }
+    WeekGame:
+      type: object
+      required: [gameId, week, seasonType, gameday, gametime, completed, home, away, homeScore, awayScore, favorite, spreadLine, totalLine, marketSource, marketImportedAt]
+      properties:
+        gameId: { type: string }
+        week: { type: integer }
+        seasonType: { type: string }
+        gameday: { type: string }
+        gametime: { type: ["string", "null"] }
+        completed: { type: boolean }
+        home: { $ref: "#/components/schemas/TeamInfo" }
+        away: { $ref: "#/components/schemas/TeamInfo" }
+        homeScore: { type: ["integer", "null"] }
+        awayScore: { type: ["integer", "null"] }
+        favorite: { type: ["string", "null"] }
+        spreadLine: { type: ["number", "null"] }
+        totalLine: { type: ["number", "null"] }
+        marketSource: { type: ["string", "null"] }
+        marketImportedAt: { type: ["string", "null"] }
+    WeekBoard:
+      type: object
+      required: [season, seasonType, week, weeks, games, note]
+      properties:
+        season: { type: integer }
+        seasonType: { type: string }
+        week: { type: integer }
+        weeks: { type: array, items: { type: integer } }
+        games: { type: array, items: { $ref: "#/components/schemas/WeekGame" } }
+        note: { type: string }
+    SeasonHistory:
+      type: object
+      required: [season, record, playoffs, divisionRank]
+      properties:
+        season: { type: integer }
+        record: { $ref: "#/components/schemas/Record" }
+        playoffs: { oneOf: [{ $ref: "#/components/schemas/Wlt" }, { type: "null" }] }
+        divisionRank: { type: ["integer", "null"] }
+    StatBlock:
+      type: object
+      required: [games, totals, perGame]
+      properties:
+        games: { type: integer }
+        totals: { $ref: "#/components/schemas/StatLine" }
+        perGame: { $ref: "#/components/schemas/StatLine" }
+    Ranking:
+      type: object
+      required: [key, label, side, value, rank, of, better]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        side: { type: string, enum: [offense, defense] }
+        value: { type: ["number", "null"] }
+        rank: { type: ["integer", "null"] }
+        of: { type: integer }
+        better: { type: string, enum: [higher, lower] }
+    TeamScheduleGame:
+      type: object
+      required: [gameId, week, seasonType, date, opponent, home, completed, result, teamScore, opponentScore]
+      properties:
+        gameId: { type: string }
+        week: { type: integer }
+        seasonType: { type: string }
+        date: { type: string }
+        opponent: { type: string }
+        home: { type: boolean }
+        completed: { type: boolean }
+        result: { type: ["string", "null"] }
+        teamScore: { type: ["integer", "null"] }
+        opponentScore: { type: ["integer", "null"] }
+    TeamGame:
+      type: object
+      required: [gameId, week, seasonType, date, opponent, home, result, teamScore, opponentScore, stats, allowed]
+      properties:
+        gameId: { type: string }
+        week: { type: integer }
+        seasonType: { type: string }
+        date: { type: string }
+        opponent: { type: string }
+        home: { type: boolean }
+        result: { type: string }
+        teamScore: { type: integer }
+        opponentScore: { type: integer }
+        stats: { $ref: "#/components/schemas/StatLine" }
+        allowed: { $ref: "#/components/schemas/StatLine" }
+    TeamPage:
+      type: object
+      required: [team, seasons, selection, record, divisionRank, conferenceRank, history, offense, defense, rankings, recent, schedule, games, source]
+      properties:
+        team: { $ref: "#/components/schemas/TeamInfo" }
+        seasons: { type: array, items: { type: integer } }
+        selection:
+          type: object
+          required: [season, seasonType]
+          properties:
+            season: { type: integer }
+            seasonType: { type: string, enum: [REG, POST] }
+        record: { $ref: "#/components/schemas/Record" }
+        divisionRank: { type: ["integer", "null"] }
+        conferenceRank: { type: ["integer", "null"] }
+        history: { type: array, items: { $ref: "#/components/schemas/SeasonHistory" } }
+        offense: { $ref: "#/components/schemas/StatBlock" }
+        defense: { $ref: "#/components/schemas/StatBlock" }
+        rankings: { type: array, items: { $ref: "#/components/schemas/Ranking" } }
+        recent: { $ref: "#/components/schemas/TeamRecent" }
+        schedule: { type: array, items: { $ref: "#/components/schemas/TeamScheduleGame" } }
+        games: { type: array, items: { $ref: "#/components/schemas/TeamGame" } }
+        source: { type: string }
+    Filters:
+      type: object
+      properties:
+        season: { type: integer }
+        seasons: { type: array, items: { type: integer } }
+        seasonType: { type: string, enum: [REG, POST] }
+        lastN: { type: integer, minimum: 0, maximum: 1000 }
+        venue: { type: string, enum: [all, home, away] }
+        opponent: { type: string }
+        startDate: { type: string }
+        endDate: { type: string }
+        minRest: { type: integer }
+        divisionOnly: { type: boolean }
+        previousResult: { type: string, enum: [all, W, L] }
+        spreadRole: { type: string, enum: [all, favorite, underdog, pickem] }
+        minTeamSpread: { type: number }
+        maxTeamSpread: { type: number }
+        indoor: { type: boolean }
+        minTemp: { type: integer }
+        maxTemp: { type: integer }
+        maxWind: { type: integer }
+        injuryStatus: { type: string }
+        depthPosition: { type: string }
+        minSnapPct: { type: number }
+        oppDefenseTier: { type: string, enum: [top10, middle, bottom10] }
+    ResearchSettings:
+      type: object
+      required: [playerId, stat, line]
+      properties:
+        playerId: { type: string, minLength: 1 }
+        stat: { type: string, minLength: 1 }
+        line: { type: number }
+        filters: { $ref: "#/components/schemas/Filters" }
+    Summary:
+      type: object
+      required: [average, median, last5, last10, highest, lowest, over, under, pushes, hitRate, sampleSize]
+      properties:
+        average: { type: ["number", "null"] }
+        median: { type: ["number", "null"] }
+        last5: { type: ["number", "null"] }
+        last10: { type: ["number", "null"] }
+        highest: { type: ["number", "null"] }
+        lowest: { type: ["number", "null"] }
+        over: { type: integer }
+        under: { type: integer }
+        pushes: { type: integer }
+        hitRate: { type: ["number", "null"] }
+        sampleSize: { type: integer }
+    GameResult:
+      type: object
+      required: [id, date, season, seasonType, week, opponent, home, result, value]
+      properties:
+        id: { type: string }
+        date: { type: string }
+        season: { type: integer }
+        seasonType: { type: string }
+        week: { type: integer }
+        opponent: { type: string }
+        home: { type: boolean }
+        result: { type: ["string", "null"] }
+        value: { type: number }
+    Sensitivity:
+      type: object
+      required: [label, average, hitRate, sampleSize]
+      properties:
+        label: { type: string }
+        average: { type: ["number", "null"] }
+        hitRate: { type: ["number", "null"] }
+        sampleSize: { type: integer }
+    Analysis:
+      type: object
+      required: [player, stat, summary, season, games, sensitivity, missingValueGames, warnings, coverage, missingContext, market, source]
+      properties:
+        player: { $ref: "#/components/schemas/PlayerDetail" }
+        stat: { $ref: "#/components/schemas/StatDef" }
+        summary: { $ref: "#/components/schemas/Summary" }
+        season: { $ref: "#/components/schemas/Summary" }
+        games: { type: array, items: { $ref: "#/components/schemas/GameResult" } }
+        sensitivity: { type: array, items: { $ref: "#/components/schemas/Sensitivity" } }
+        missingValueGames: { type: integer }
+        warnings: { type: array, items: { type: string } }
+        coverage: { $ref: "#/components/schemas/ResearchCoverage" }
+        missingContext: { type: array, items: { $ref: "#/components/schemas/ResearchMissing" } }
+        market: { oneOf: [{ $ref: "#/components/schemas/ResearchMarket" }, { type: "null" }] }
+        source: { type: string }
+    ResearchInput:
+      type: object
+      required: [title, settings]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        hypothesis: { type: string, maxLength: 4000 }
+        settings: { $ref: "#/components/schemas/ResearchSettings" }
+    ResearchUpdate:
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 120 }
+        hypothesis: { type: string, maxLength: 4000 }
+        outcome: { type: string, maxLength: 4000 }
+    SavedResearch:
+      type: object
+      required: [id, title, hypothesis, outcome, settings, createdAt]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        hypothesis: { type: string }
+        outcome: { type: string }
+        settings: { $ref: "#/components/schemas/ResearchSettings" }
+        createdAt: { type: string }
+    InsightInput:
+      type: object
+      required: [settings, question]
+      properties:
+        settings: { $ref: "#/components/schemas/ResearchSettings" }
+        question: { type: string, minLength: 1, maxLength: 2000 }
+    Insight:
+      type: object
+      required: [answer, provider]
+      properties:
+        answer: { type: string }
+        provider: { type: string }
+    DataSource:
+      type: object
+      required: [name, status, url, license, notes]
+      properties:
+        name: { type: string }
+        status: { type: string }
+        url: { type: string }
+        license: { type: string }
+        notes: { type: string }
+    PredictionProp:
+      type: string
+      enum: [rushing_yards, carries, receiving_yards, receptions, passing_yards, attempts]
+    PredictionFactor:
+      type: object
+      description: One model input group and what it moved this projection by, in the prop's own units.
+      required: [key, label, contribution, active]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        contribution: { type: number }
+        active: { type: boolean }
+        available: { type: boolean }
+        explanation: { type: string }
+        sampleSize: { type: integer }
+    PredictionProbabilities:
+      type: object
+      required: [over, under, push]
+      properties:
+        over: { type: number }
+        under: { type: number }
+        push: { type: number }
+    PredictionModel:
+      type: object
+      required: [version, snapshotAt, ageHours, stale]
+      properties:
+        version: { type: string }
+        snapshotAt: { type: string }
+        ageHours: { type: number }
+        stale: { type: boolean }
+    PredictionPlayer:
+      type: object
+      required: [id, name, position, experienceYears, workloadClass]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        position: { type: string }
+        experienceYears: { type: number }
+        workloadClass: { type: string, enum: [no_history, limited_usage, developing, established] }
+    PredictionMatchup:
+      type: object
+      required: [gameId, season, week, gameType, kickoff, homeTeam, awayTeam, opponent, isHome]
+      properties:
+        gameId: { type: string }
+        season: { type: integer }
+        week: { type: integer }
+        gameType: { type: string }
+        kickoff: { type: string }
+        homeTeam: { type: string }
+        awayTeam: { type: string }
+        opponent: { type: string }
+        isHome: { type: boolean }
+    PredictionSample:
+      type: object
+      required: [priorGames, calibrationN, established, usageColumn, usageThreshold, countProp]
+      properties:
+        priorGames: { type: integer }
+        calibrationN: { type: integer }
+        established: { type: boolean }
+        usageColumn: { type: string }
+        usageThreshold: { type: number }
+        countProp: { type: boolean }
+    PredictionDefault:
+      type: object
+      required: [projection, interval80, floorAdjustment, probabilities]
+      properties:
+        projection: { type: number }
+        interval80: { type: array, items: { type: number }, minItems: 2, maxItems: 2 }
+        floorAdjustment: { type: number }
+        probabilities: { oneOf: [{ $ref: "#/components/schemas/PredictionProbabilities" }, { type: "null" }] }
+    PredictionCustom:
+      type: object
+      description: A scenario with factors switched off. Never carries the default's interval or probabilities, which are not calibrated for it.
+      required: [projection, floorAdjustment, disabledFactors, probabilities]
+      properties:
+        projection: { type: number }
+        floorAdjustment: { type: number }
+        disabledFactors: { type: array, items: { type: string } }
+        probabilities: { type: "null" }
+    PredictionReliability:
+      type: object
+      required: [level, notes]
+      properties:
+        level: { type: string, enum: [high, moderate, limited] }
+        notes: { type: array, items: { type: string } }
+    PredictionRequestEcho:
+      type: object
+      required: [playerId, playerName, team, position, prop, propLabel, line, disabledFactors]
+      properties:
+        playerId: { type: string }
+        playerName: { type: string }
+        team: { type: string }
+        position: { type: string }
+        prop: { $ref: "#/components/schemas/PredictionProp" }
+        propLabel: { type: string }
+        line: { type: ["number", "null"] }
+        disabledFactors: { type: array, items: { type: string } }
+        lineSource: { type: string }
+        bookmaker: { type: ["string", "null"] }
+        capturedAt: { type: ["string", "null"] }
+    Prediction:
+      type: object
+      required: [model, request, matchup, player, sample, default, custom, neutralBaseline, factors, availableFactors, missingFeatures, warnings, reliability]
+      properties:
+        model: { $ref: "#/components/schemas/PredictionModel" }
+        request: { $ref: "#/components/schemas/PredictionRequestEcho" }
+        matchup: { $ref: "#/components/schemas/PredictionMatchup" }
+        player: { $ref: "#/components/schemas/PredictionPlayer" }
+        sample: { $ref: "#/components/schemas/PredictionSample" }
+        default: { $ref: "#/components/schemas/PredictionDefault" }
+        custom: { oneOf: [{ $ref: "#/components/schemas/PredictionCustom" }, { type: "null" }] }
+        neutralBaseline: { type: number }
+        factors: { type: array, items: { $ref: "#/components/schemas/PredictionFactor" } }
+        availableFactors: { type: array, items: { type: string } }
+        missingFeatures: { type: array, items: { type: string } }
+        warnings: { type: array, items: { type: string } }
+        reliability: { $ref: "#/components/schemas/PredictionReliability" }
+        relative: { oneOf: [{ $ref: "#/components/schemas/RelativeScenario" }, { type: "null" }] }
+    RelativeScenario:
+      type: object
+      required: [referencePrediction, upcomingPrediction, difference, referenceGames, method, reconciles, warnings]
+      properties:
+        referencePrediction: { type: number }
+        upcomingPrediction: { type: number }
+        difference: { type: number }
+        referenceGames: { type: integer }
+        method: { type: string }
+        reconciles: { type: boolean }
+        warnings: { type: array, items: { type: string } }
+    ProjectionRequest:
+      type: object
+      required: [playerId, prop]
+      properties:
+        playerId: { type: string, minLength: 1, maxLength: 80 }
+        prop: { $ref: "#/components/schemas/PredictionProp" }
+        gameId: { type: string, maxLength: 80 }
+        line: { type: number, minimum: 0, maximum: 10000 }
+        lineSource: { type: string, enum: [manual, sportsbook] }
+        bookmaker: { type: string, maxLength: 80 }
+        capturedAt: { type: string, maxLength: 80 }
+        disabledFactors: { type: array, items: { type: string, maxLength: 60 }, maxItems: 12 }
+    PlayerPropProjection:
+      type: object
+      description: One prop in a player's board. Unsupported props are listed with a reason and no numbers rather than omitted.
+      required: [prop, propLabel, supported, unsupportedReason, projection, interval80, probabilities, established, priorGames, calibrationN, factors, availableFactors, missingFeatures, reliability, warnings]
+      properties:
+        prop: { $ref: "#/components/schemas/PredictionProp" }
+        propLabel: { type: string }
+        supported: { type: boolean }
+        unsupportedReason: { type: ["string", "null"] }
+        projection: { type: ["number", "null"] }
+        interval80: { type: ["array", "null"], items: { type: number }, minItems: 2, maxItems: 2 }
+        probabilities: { oneOf: [{ $ref: "#/components/schemas/PredictionProbabilities" }, { type: "null" }] }
+        established: { type: ["boolean", "null"] }
+        priorGames: { type: ["integer", "null"] }
+        calibrationN: { type: ["integer", "null"] }
+        factors: { type: array, items: { $ref: "#/components/schemas/PredictionFactor" } }
+        availableFactors: { type: array, items: { type: string } }
+        missingFeatures: { type: array, items: { type: string } }
+        reliability: { oneOf: [{ $ref: "#/components/schemas/PredictionReliability" }, { type: "null" }] }
+        warnings: { type: array, items: { type: string } }
+    PlayerPredictionBoard:
+      type: object
+      required: [player, matchup, model, props, warnings]
+      properties:
+        player: { $ref: "#/components/schemas/PredictionPlayer" }
+        matchup: { $ref: "#/components/schemas/PredictionMatchup" }
+        model: { $ref: "#/components/schemas/PredictionModel" }
+        props: { type: array, items: { $ref: "#/components/schemas/PlayerPropProjection" } }
+        warnings: { type: array, items: { type: string } }
+    PredictionServiceStatus:
+      type: object
+      required: [state, modelVersion, snapshotId, snapshotAt, ageHours, stale, pid, port, startedAt, restarts, reason]
+      properties:
+        state: { type: string, enum: [disabled, stopped, starting, ready, unavailable] }
+        modelVersion: { type: ["string", "null"] }
+        snapshotId: { type: ["string", "null"] }
+        snapshotAt: { type: ["string", "null"] }
+        ageHours: { type: ["number", "null"] }
+        stale: { type: boolean }
+        pid: { type: ["integer", "null"] }
+        port: { type: integer }
+        startedAt: { type: ["string", "null"] }
+        restarts: { type: integer }
+        reason: { type: ["string", "null"] }
+    PredictionSnapshotValidation:
+      type: object
+      required: [ok, warnings, errors]
+      properties:
+        ok: { type: boolean }
+        warnings: { type: array, items: { type: string } }
+        errors: { type: array, items: { type: string } }
+    PredictionCompletedGame:
+      type: object
+      required: [id, season, week, date]
+      properties:
+        id: { type: string }
+        season: { type: integer }
+        week: { type: integer }
+        date: { type: string }
+    PredictionSnapshotInfo:
+      type: object
+      required: [id, modelVersion, exportedAt, ageHours, stale, lastSuccessfulSyncAt, latestCompletedGame, validation]
+      properties:
+        id: { type: string }
+        modelVersion: { type: ["string", "null"] }
+        exportedAt: { type: ["string", "null"] }
+        ageHours: { type: ["number", "null"] }
+        stale: { type: boolean }
+        lastSuccessfulSyncAt: { type: ["string", "null"] }
+        latestCompletedGame: { oneOf: [{ $ref: "#/components/schemas/PredictionCompletedGame" }, { type: "null" }] }
+        validation: { $ref: "#/components/schemas/PredictionSnapshotValidation" }
+    PredictionReadiness:
+      type: object
+      required: [ready, reason, service, snapshot]
+      properties:
+        ready: { type: boolean }
+        reason: { type: ["string", "null"] }
+        service: { $ref: "#/components/schemas/PredictionServiceStatus" }
+        snapshot: { oneOf: [{ $ref: "#/components/schemas/PredictionSnapshotInfo" }, { type: "null" }] }
+    BestBetPlayer:
+      type: object
+      required: [id, name, team, position, headshot]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        team: { type: string }
+        position: { type: string }
+        headshot: { type: ["string", "null"] }
+    BestBetMatchup:
+      type: object
+      required: [gameId, week, kickoff, opponent, isHome]
+      properties:
+        gameId: { type: string }
+        week: { type: integer }
+        kickoff: { type: string }
+        opponent: { type: string }
+        isHome: { type: boolean }
+    BestBetFilters:
+      type: object
+      required: [prop, direction]
+      properties:
+        prop: { oneOf: [{ $ref: "#/components/schemas/PredictionProp" }, { type: "null" }] }
+        direction: { type: ["string", "null"], enum: [over, under, null] }
+    BestBetCoverage:
+      type: object
+      required: [games, players, categories, freshQuotes, staleQuotes, projectedMarkets]
+      properties:
+        games: { type: integer }
+        players: { type: integer }
+        categories: { type: integer }
+        freshQuotes: { type: integer }
+        staleQuotes: { type: integer }
+        projectedMarkets: { type: integer }
+    BestBetResult:
+      type: object
+      required: [player, matchup, prop, propLabel, projection, line, bookmaker, bookLabel, overOdds, underOdds, priceOdds, difference, normalizedScore, direction, probabilities, outcomeProbability, pushProbability, lineCapturedAt, lineAgeMinutes, freshness, model, reliability, warnings, quoteId]
+      properties:
+        player: { $ref: "#/components/schemas/BestBetPlayer" }
+        matchup: { $ref: "#/components/schemas/BestBetMatchup" }
+        prop: { $ref: "#/components/schemas/PredictionProp" }
+        propLabel: { type: string }
+        projection: { type: number }
+        line: { type: number }
+        bookmaker: { type: string }
+        bookLabel: { type: string }
+        overOdds: { type: ["integer", "null"] }
+        underOdds: { type: ["integer", "null"] }
+        priceOdds: { type: ["integer", "null"] }
+        difference: { type: number }
+        normalizedScore: { type: number }
+        direction: { type: string, enum: [over, under] }
+        probabilities: { $ref: "#/components/schemas/PredictionProbabilities" }
+        outcomeProbability: { type: number }
+        pushProbability: { type: number }
+        lineCapturedAt: { type: string }
+        lineAgeMinutes: { type: integer }
+        freshness: { type: string, enum: [fresh] }
+        model: { $ref: "#/components/schemas/PredictionModel" }
+        reliability: { $ref: "#/components/schemas/PredictionReliability" }
+        warnings: { type: array, items: { type: string } }
+        quoteId: { type: string }
+    BestBetsResponse:
+      type: object
+      required: [available, reason, generatedAt, model, coverage, results, filters, disclaimer]
+      properties:
+        available: { type: boolean }
+        reason: { type: ["string", "null"] }
+        generatedAt: { type: string }
+        model:
+          type: object
+          required: [version, snapshotId, snapshotAt, ageHours, stale]
+          properties:
+            version: { type: ["string", "null"] }
+            snapshotId: { type: ["string", "null"] }
+            snapshotAt: { type: ["string", "null"] }
+            ageHours: { type: ["number", "null"] }
+            stale: { type: boolean }
+        coverage: { $ref: "#/components/schemas/BestBetCoverage" }
+        results: { type: array, items: { $ref: "#/components/schemas/BestBetResult" } }
+        filters: { $ref: "#/components/schemas/BestBetFilters" }
+        disclaimer: { type: string }
+    ParlayEstimateLegRequest:
+      type: object
+      required: [playerId, gameId, prop, line, side, source, bookmaker, modelSnapshotAt]
+      properties:
+        playerId: { type: string, minLength: 1, maxLength: 40 }
+        gameId: { type: string, minLength: 1, maxLength: 60 }
+        prop: { $ref: "#/components/schemas/PredictionProp" }
+        line: { type: number, minimum: -10000, maximum: 10000 }
+        side: { type: string, enum: [over, under] }
+        source: { type: string, enum: [sportsbook, manual] }
+        bookmaker: { type: ["string", "null"], maxLength: 40 }
+        modelSnapshotAt: { type: string, minLength: 1, maxLength: 80 }
+    ParlayEstimateRequest:
+      type: object
+      required: [legs]
+      properties:
+        legs:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ParlayEstimateLegRequest" }
+    ParlayEstimateLegResult:
+      type: object
+      required: [playerId, gameId, prop, line, side, source, status, reason, projection, probabilities, currentLine, bookmaker, priceOdds, capturedAt, modelSnapshotAt]
+      properties:
+        playerId: { type: string }
+        gameId: { type: string }
+        prop: { $ref: "#/components/schemas/PredictionProp" }
+        line: { type: number }
+        side: { type: string, enum: [over, under] }
+        source: { type: string, enum: [sportsbook, manual] }
+        status: { type: string, enum: [ready, stale_model, stale_market, unavailable] }
+        reason: { type: ["string", "null"] }
+        projection: { type: ["number", "null"] }
+        probabilities: { oneOf: [{ $ref: "#/components/schemas/PredictionProbabilities" }, { type: "null" }] }
+        currentLine: { type: ["number", "null"] }
+        bookmaker: { type: ["string", "null"] }
+        priceOdds: { type: ["integer", "null"] }
+        capturedAt: { type: ["string", "null"] }
+        modelSnapshotAt: { type: ["string", "null"] }
+    ParlayEstimateMath:
+      type: object
+      required: [allWin, noLoss, allPush, atLeastOneLoss, atLeastOnePushAndNoLoss, warnings]
+      properties:
+        allWin: { type: number }
+        noLoss: { type: number }
+        allPush: { type: number }
+        atLeastOneLoss: { type: number }
+        atLeastOnePushAndNoLoss: { type: number }
+        warnings: { type: array, items: { type: string } }
+    ParlayEstimateResponse:
+      type: object
+      required: [available, reason, legs, estimate, warnings]
+      properties:
+        available: { type: boolean }
+        reason: { type: ["string", "null"] }
+        legs: { type: array, items: { $ref: "#/components/schemas/ParlayEstimateLegResult" } }
+        estimate: { oneOf: [{ $ref: "#/components/schemas/ParlayEstimateMath" }, { type: "null" }] }
+        warnings: { type: array, items: { type: string } }
+    SportsbookLedger:
+      type: object
+      required: [periodStart, monthlyCap, reserve, monthlySpent, providerRemaining, providerBalanceCheckedAt, devSpent, devCeiling, blocked, blockReason]
+      properties:
+        periodStart: { type: string }
+        monthlyCap: { type: integer }
+        reserve: { type: integer }
+        monthlySpent: { type: integer }
+        providerRemaining: { type: ["integer", "null"] }
+        providerBalanceCheckedAt: { type: ["string", "null"] }
+        devSpent: { type: integer }
+        devCeiling: { type: integer }
+        blocked: { type: boolean }
+        blockReason: { type: ["string", "null"] }
+    SportsbookBudget:
+      type: object
+      required: [configured, ledger, refreshAuthorization]
+      properties:
+        configured: { type: boolean }
+        ledger: { $ref: "#/components/schemas/SportsbookLedger" }
+        refreshAuthorization:
+          type: string
+          enum: [owner, development, unavailable]
+          description: "Whether this caller may trigger a paid refresh: owner (production admin key accepted), development (same-origin development gate), or unavailable."
+    SportsbookThresholdBook:
+      type: object
+      required: [bookmaker, label, overOdds, underOdds, capturedAt]
+      properties:
+        bookmaker: { type: string }
+        label: { type: string }
+        overOdds: { type: ["integer", "null"] }
+        underOdds: { type: ["integer", "null"] }
+        capturedAt: { type: ["string", "null"] }
+    SportsbookThreshold:
+      type: object
+      required: [line, bookCount, overOdds, underOdds, books]
+      properties:
+        line: { type: number }
+        bookCount: { type: integer }
+        overOdds: { type: ["number", "null"] }
+        underOdds: { type: ["number", "null"] }
+        books: { type: array, items: { $ref: "#/components/schemas/SportsbookThresholdBook" } }
+    SportsbookModelGap:
+      type: object
+      required: [projection, validationMae, gap, direction, score, withinValidationNoise]
+      properties:
+        projection: { type: ["number", "null"] }
+        validationMae: { type: ["number", "null"] }
+        gap: { type: ["number", "null"] }
+        direction: { type: ["string", "null"] }
+        score: { type: ["number", "null"] }
+        withinValidationNoise: { type: ["boolean", "null"] }
+    SportsbookHistoricalGame:
+      type: object
+      required: [gameId, gameDate, line, openLine, overOdds, underOdds, books, actual, actualSource, providerActual, providerResult, result, margin, void]
+      properties:
+        gameId: { type: string }
+        gameDate: { type: ["string", "null"] }
+        line: { type: ["number", "null"] }
+        openLine: { type: ["number", "null"] }
+        overOdds: { type: ["integer", "null"] }
+        underOdds: { type: ["integer", "null"] }
+        books: { type: ["integer", "null"] }
+        actual: { type: ["number", "null"] }
+        actualSource: { type: ["string", "null"] }
+        providerActual: { type: ["number", "null"] }
+        providerResult: { type: ["string", "null"] }
+        result: { type: ["string", "null"] }
+        margin: { type: ["number", "null"] }
+        void: { type: boolean }
+    SportsbookHistoricalComparison:
+      type: object
+      required: [over, under, push, missing, void, graded, overRate, underRate, pushRate]
+      properties:
+        over: { type: integer }
+        under: { type: integer }
+        push: { type: integer }
+        missing: { type: integer }
+        void: { type: integer }
+        graded: { type: integer }
+        overRate: { type: ["number", "null"] }
+        underRate: { type: ["number", "null"] }
+        pushRate: { type: ["number", "null"] }
+    SportsbookHistoryView:
+      type: object
+      required: [available, reason, games, comparison, missingActuals, attribution, limitations]
+      properties:
+        available: { type: boolean }
+        reason: { type: ["string", "null"] }
+        games: { type: array, items: { $ref: "#/components/schemas/SportsbookHistoricalGame" } }
+        comparison: { $ref: "#/components/schemas/SportsbookHistoricalComparison" }
+        missingActuals: { type: integer }
+        attribution: { type: array, items: { type: string } }
+        limitations: { type: array, items: { type: string } }
+    SportsbookPropView:
+      type: object
+      required: [available, reason, gameId, playerId, prop, propLabel, market, snapshotType, capturedAt, ageMinutes, freshness, consensusLine, consensusOverOdds, consensusUnderOdds, booksPosting, thresholds, model, history, attribution, limitations]
+      properties:
+        available: { type: boolean }
+        reason: { type: ["string", "null"] }
+        gameId: { type: string }
+        playerId: { type: string }
+        prop: { type: string }
+        propLabel: { type: string }
+        market: { type: string }
+        snapshotType: { type: ["string", "null"] }
+        capturedAt: { type: ["string", "null"] }
+        ageMinutes: { type: ["integer", "null"] }
+        freshness: { type: string }
+        consensusLine: { type: ["number", "null"] }
+        consensusOverOdds: { type: ["number", "null"] }
+        consensusUnderOdds: { type: ["number", "null"] }
+        booksPosting: { type: integer }
+        thresholds: { type: array, items: { $ref: "#/components/schemas/SportsbookThreshold" } }
+        model: { $ref: "#/components/schemas/SportsbookModelGap" }
+        history: { $ref: "#/components/schemas/SportsbookHistoryView" }
+        attribution: { type: array, items: { type: string } }
+        limitations: { type: array, items: { type: string } }
+    SportsbookGameConsensus:
+      type: object
+      required: [spreadLine, totalLine, homeMoneyline, awayMoneyline, bookmakerCount, homeTeam, awayTeam, kickoff, capturedAt]
+      properties:
+        spreadLine: { type: ["number", "null"] }
+        totalLine: { type: ["number", "null"] }
+        homeMoneyline: { type: ["integer", "null"] }
+        awayMoneyline: { type: ["integer", "null"] }
+        bookmakerCount: { type: ["integer", "null"] }
+        homeTeam: { type: ["string", "null"] }
+        awayTeam: { type: ["string", "null"] }
+        kickoff: { type: ["string", "null"] }
+        capturedAt: { type: ["string", "null"] }
+    SportsbookGameBook:
+      type: object
+      required: [bookmaker, label, spreadHome, spreadAway, totalLine, mlHome, mlAway, capturedAt]
+      properties:
+        bookmaker: { type: string }
+        label: { type: string }
+        spreadHome: { type: ["number", "null"] }
+        spreadAway: { type: ["number", "null"] }
+        totalLine: { type: ["number", "null"] }
+        mlHome: { type: ["integer", "null"] }
+        mlAway: { type: ["integer", "null"] }
+        capturedAt: { type: ["string", "null"] }
+    SportsbookGameView:
+      type: object
+      required: [available, gameId, consensus, books, attribution]
+      properties:
+        available: { type: boolean }
+        gameId: { type: string }
+        consensus: { oneOf: [{ $ref: "#/components/schemas/SportsbookGameConsensus" }, { type: "null" }] }
+        books: { type: array, items: { $ref: "#/components/schemas/SportsbookGameBook" } }
+        attribution: { type: array, items: { type: string } }
+    SportsbookRefreshRequest:
+      type: object
+      required: [scope]
+      properties:
+        scope: { type: string, enum: [props, odds, history] }
+        gameId: { type: ["string", "null"], maxLength: 60 }
+        playerId: { type: ["string", "null"], maxLength: 40 }
+        prop: { type: ["string", "null"], maxLength: 40 }
+        estimateOnly: { type: boolean }
+        snapshotType: { type: ["string", "null"], enum: [opening, closing, null] }
+        bookmaker: { type: ["string", "null"], maxLength: 40 }
+        limit: { type: ["integer", "null"], minimum: 1, maximum: 200 }
+        fromDate: { type: ["string", "null"] }
+        toDate: { type: ["string", "null"] }
+        kickoff: { type: ["string", "null"] }
+    SportsbookReviewRequest:
+      type: object
+      required: [action]
+      properties:
+        action: { type: string, enum: [clear-block, set-balance] }
+        note: { type: ["string", "null"], maxLength: 500 }
+        remaining: { type: ["integer", "null"], minimum: 0 }
+    SportsbookRefreshResult:
+      type: object
+      required: [ok, reason, estimatedCost, creditsUsed, creditsRemaining, written, skipped, notes, estimate, budget]
+      properties:
+        ok: { type: boolean }
+        reason: { type: ["string", "null"] }
+        estimatedCost: { type: integer }
+        creditsUsed: { type: ["integer", "null"] }
+        creditsRemaining: { type: ["integer", "null"] }
+        written: { type: integer }
+        skipped: { type: integer }
+        notes: { type: array, items: { type: string } }
+        estimate: { type: ["object", "null"], additionalProperties: true }
+        budget: { $ref: "#/components/schemas/SportsbookLedger" }
+    PerformanceRequest:
+      type: object
+      required: [playerId, stat, line]
+      properties:
+        playerId: { type: string, minLength: 1, maxLength: 40 }
+        stat: { type: string, minLength: 1 }
+        line: { type: number }
+        season: { type: integer }
+        seasonType: { type: string, enum: [REG, POST] }
+        removeLongest: { type: integer, minimum: 0, maximum: 10 }
+        excludeOvertime: { type: boolean }
+        thresholdMode: { type: string, enum: [manual, historical], default: manual }
+        filters: { $ref: "#/components/schemas/Filters" }
+    PerformanceExcludedPlay:
+      type: object
+      required: [playId, quarter, yards, count, family, reason]
+      properties:
+        playId: { type: integer }
+        quarter: { type: integer }
+        yards: { type: number }
+        count: { type: integer }
+        family: { type: string }
+        reason: { type: string }
+    PerformanceGame:
+      type: object
+      required: [gameId, week, seasonType, date, opponent, home, result, boxValue, official, adjusted, excluded, excludedYards, reason, hasLedger, reconciled, boxMatchesLedger]
+      properties:
+        gameId: { type: string }
+        week: { type: ["integer", "null"] }
+        seasonType: { type: string }
+        date: { type: string }
+        opponent: { type: string }
+        home: { type: boolean }
+        result: { type: ["string", "null"] }
+        boxValue: { type: ["number", "null"] }
+        official: { type: ["number", "null"] }
+        adjusted: { type: ["number", "null"] }
+        excluded: { type: array, items: { $ref: "#/components/schemas/PerformanceExcludedPlay" } }
+        excludedYards: { type: number }
+        reason: { type: ["string", "null"] }
+        hasLedger: { type: boolean }
+        reconciled: { type: boolean }
+        boxMatchesLedger: { type: ["boolean", "null"] }
+        threshold: { type: ["number", "null"] }
+        lineRetrievedAt: { type: ["string", "null"] }
+    PerformancePairedSummary:
+      type: object
+      required: [sampleSize, average, over, under, push, overRate, underRate]
+      properties:
+        sampleSize: { type: integer }
+        average: { type: ["number", "null"] }
+        over: { type: integer }
+        under: { type: integer }
+        push: { type: integer }
+        overRate: { type: ["number", "null"] }
+        underRate: { type: ["number", "null"] }
+    PerformanceExcludedGame:
+      type: object
+      required: [gameId, reason]
+      properties:
+        gameId: { type: string }
+        reason: { type: ["string", "null"] }
+    PerformancePaired:
+      type: object
+      required: [original, adjusted, excludedGames]
+      properties:
+        original: { $ref: "#/components/schemas/PerformancePairedSummary" }
+        adjusted: { $ref: "#/components/schemas/PerformancePairedSummary" }
+        excludedGames: { type: array, items: { $ref: "#/components/schemas/PerformanceExcludedGame" } }
+    PerformanceStatSummary:
+      type: object
+      required: [stat, label, paired]
+      properties:
+        stat: { type: string }
+        label: { type: string }
+        paired: { $ref: "#/components/schemas/PerformancePaired" }
+    PerformanceCoverage:
+      type: object
+      required: [games, withLedger, missingLedger, unreconciled, flaggedStatCases, lastImportedAt, note]
+      properties:
+        games: { type: integer }
+        withLedger: { type: integer }
+        missingLedger: { type: integer }
+        unreconciled: { type: integer }
+        flaggedStatCases: { type: integer }
+        lastImportedAt: { type: ["string", "null"] }
+        note: { type: string }
+    PerformanceResult:
+      type: object
+      required: [player, season, seasonType, stat, line, removeLongest, excludeOvertime, paired, games, allStats, coverage, warnings, source]
+      properties:
+        player: { $ref: "#/components/schemas/PlayerDetail" }
+        season: { type: integer }
+        seasonType: { type: string }
+        stat: { type: string }
+        line: { type: number }
+        removeLongest: { type: integer }
+        excludeOvertime: { type: boolean }
+        paired: { $ref: "#/components/schemas/PerformancePaired" }
+        games: { type: array, items: { $ref: "#/components/schemas/PerformanceGame" } }
+        allStats: { type: array, items: { $ref: "#/components/schemas/PerformanceStatSummary" } }
+        coverage: { $ref: "#/components/schemas/PerformanceCoverage" }
+        warnings: { type: array, items: { type: string } }
+        source: { type: string }
+        thresholdMode: { type: string, enum: [manual, historical] }
+        historicalLineGames: { type: integer }
+        missingLineGames: { type: integer }
+        marketNote: { type: string }
+    GameWeather:
+      type: object
+      description: Stored pregame weather for one game. Indoor venues return `indoors`; a game with no usable forecast returns `unavailable`. A missing value is null and is never a fabricated zero. Values are never applied to a projection.
+      required: [gameId, condition, stale, roofExplanation, note, attribution]
+      properties:
+        gameId: { type: string }
+        stadiumId: { type: string, nullable: true }
+        stadiumName: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        timezone: { type: string, nullable: true }
+        roof: { type: string, nullable: true, enum: [outdoor, indoor, retractable, null] }
+        indoor: { type: boolean, nullable: true }
+        condition: { type: string, enum: [indoors, forecast, unavailable] }
+        kickoffUtc: { type: string, nullable: true }
+        temperatureF: { type: number, nullable: true }
+        windMph: { type: number, nullable: true }
+        windGustMph: { type: number, nullable: true }
+        precipitationProbability: { type: integer, nullable: true }
+        precipitationIn: { type: number, nullable: true }
+        humidityPct: { type: integer, nullable: true }
+        source: { type: string, nullable: true }
+        fetchedAt: { type: string, nullable: true }
+        stale: { type: boolean }
+        roofExplanation: { type: string }
+        note: { type: string }
+        attribution: { type: string }
+    ResearchCoverage:
+      type: object
+      description: How many of the player games in the sample carry each contextual fact, so missing context is disclosed rather than inferred.
+      required: [games, withMarket, withWeather, withInjury, withDepth, withSnaps, withOppDefense, note]
+      properties:
+        games: { type: integer }
+        withMarket: { type: integer }
+        withWeather: { type: integer }
+        withInjury: { type: integer }
+        withDepth: { type: integer }
+        withSnaps: { type: integer }
+        withOppDefense: { type: integer }
+        note: { type: string }
+    TeamRecent:
+      type: object
+      description: The team recent form over its last few completed games, ranked separately from the season-long figures. No future game can enter either window.
+      required: [window, games, offensePerGame, defensePerGame, rankings, note]
+      properties:
+        window: { type: integer }
+        games: { type: integer }
+        offensePerGame: { $ref: "#/components/schemas/StatLine" }
+        defensePerGame: { $ref: "#/components/schemas/StatLine" }
+        rankings: { type: array, items: { $ref: "#/components/schemas/Ranking" } }
+        note: { type: string }
+    ResearchMissing:
+      type: object
+      description: For one active contextual filter, how many candidate games lacked the value and were therefore left out.
+      required: [filter, games, missing]
+      properties:
+        filter: { type: string }
+        games: { type: integer }
+        missing: { type: integer }
+    MarketSummary:
+      type: object
+      required: [sampleSize, average, over, under, push, overRate]
+      properties:
+        sampleSize: { type: integer }
+        average: { type: ["number", "null"] }
+        over: { type: integer }
+        under: { type: integer }
+        push: { type: integer }
+        overRate: { type: ["number", "null"] }
+    ResearchMarketGame:
+      type: object
+      required: [gameId, date, opponent, openingLine, closingLine, actual, outcome, hasLine]
+      properties:
+        gameId: { type: string }
+        date: { type: string }
+        opponent: { type: string }
+        openingLine: { type: ["number", "null"] }
+        closingLine: { type: ["number", "null"] }
+        actual: { type: ["number", "null"] }
+        outcome: { type: ["string", "null"] }
+        hasLine: { type: boolean }
+        retrievedAt: { type: ["string", "null"] }
+    ResearchMarket:
+      type: object
+      description: Cached historical sportsbook lines for this player and statistic, graded against this database own statistics. Never fetches from the provider. Fixed-threshold and actual-line hit rates are kept separate; a missing line is never counted as a loss.
+      required: [available, prop, market, gamesWithLines, games, fixedThreshold, actualLine, missingGames, history, source, attribution]
+      properties:
+        available: { type: boolean }
+        prop: { type: string }
+        market: { type: ["string", "null"] }
+        gamesWithLines: { type: integer }
+        games: { type: integer }
+        fixedThreshold: { $ref: "#/components/schemas/MarketSummary" }
+        actualLine: { $ref: "#/components/schemas/MarketSummary" }
+        missingGames: { type: integer }
+        history: { type: array, items: { $ref: "#/components/schemas/ResearchMarketGame" } }
+        source: { type: string }
+        attribution: { type: string }

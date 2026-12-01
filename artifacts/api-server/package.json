@@ -1,0 +1,52 @@
+{
+  "name": "@workspace/api-server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "export NODE_ENV=development && pnpm run build && pnpm run start",
+    "build": "node ./build.mjs",
+    "build:production": "pnpm run build && pnpm run stage:python",
+    "stage:python": "node ./scripts/stage-python.mjs",
+    "start": "node --enable-source-maps ./dist/index.mjs",
+    "sync": "node --enable-source-maps ./dist/sync.mjs",
+    "sync:dev": "pnpm run build && pnpm run sync",
+    "import:context": "node --enable-source-maps ./dist/import-context.mjs",
+    "import:context:dev": "pnpm run build && pnpm run import:context",
+    "import:context:init": "node --enable-source-maps ./dist/import-context.mjs --init-schema",
+    "import:context:verify": "node --enable-source-maps ./dist/import-context.mjs --verify",
+    "prediction:export": "node --enable-source-maps ./dist/prediction-export.mjs",
+    "prediction:export:dev": "pnpm run build && pnpm run prediction:export",
+    "prediction:status": "node --enable-source-maps ./dist/prediction-export.mjs --status",
+    "sportsbook": "node --enable-source-maps ./dist/sportsbook.mjs",
+    "sportsbook:dev": "pnpm run build && pnpm run sportsbook",
+    "update": "node --enable-source-maps ./dist/update.mjs",
+    "update:dev": "pnpm run build && pnpm run update",
+    "snapshot:rollback": "node --enable-source-maps ./dist/prediction-export.mjs --rollback",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "esbuild src/lib/analysis.test.ts src/lib/ai/ai.test.ts src/lib/context/parsers.test.ts src/lib/prediction/prediction.test.ts src/lib/sportsbook/research-math.test.ts src/lib/sportsbook/best-bets-ranking.test.ts src/lib/sportsbook/parlay-estimate.test.ts src/lib/sportsbook/consensus.test.ts src/lib/sportsbook/normalize.test.ts src/lib/performance/engine.test.ts src/lib/performance/lab.test.ts src/lib/prediction/eligibility.test.ts src/lib/prediction/activation.test.ts src/lib/prediction/anchored.test.ts src/lib/prediction/runtime.test.ts src/lib/prediction/startup.test.ts src/lib/context/ledger-plan.test.ts src/lib/context/ledger-build.test.ts src/lib/update/orchestrator.test.ts src/lib/weather/weather.test.ts --bundle --platform=node --format=esm --outdir=.test-dist --out-extension:.js=.mjs --log-level=warning && node --test .test-dist/*.test.mjs .test-dist/*/*.test.mjs",
+    "test:ai": "esbuild src/lib/ai/ai.test.ts --bundle --platform=node --format=esm --outfile=.test-dist/ai/ai.test.mjs --log-level=warning && node --test .test-dist/ai/ai.test.mjs"
+  },
+  "dependencies": {
+    "@workspace/integrations-openai-ai-server": "workspace:*",
+    "zod": "catalog:",
+    "@workspace/api-zod": "workspace:*",
+    "@workspace/db": "workspace:*",
+    "cookie-parser": "^1.4.7",
+    "cors": "^2.8.6",
+    "drizzle-orm": "catalog:",
+    "express": "^5.3.0",
+    "pino": "^9.14.0",
+    "pino-http": "^10.5.0"
+  },
+  "devDependencies": {
+    "@types/cookie-parser": "^1.4.10",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/node": "catalog:",
+    "esbuild": "0.28.2",
+    "esbuild-plugin-pino": "^2.3.3",
+    "pino-pretty": "^13.2.0",
+    "thread-stream": "3.1.0"
+  }
+}

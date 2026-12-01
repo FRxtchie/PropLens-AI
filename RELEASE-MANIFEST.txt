@@ -1,0 +1,22 @@
+PropLens AI sanitized source release
+Built: 2026-12-01T23:10:12.587Z
+Files copied: 435
+Text files scanned: 433
+Blocking findings (credential patterns or file size): 0
+Unresolved path warnings: 0
+Reviewed path-only references: 5
+
+Excluded by design: credentials and secrets, private handoff contents, licensed sportsbook exports,
+ladd_mcconkey_2025_props.csv, local provider testing artifacts, generated build outputs, database dumps,
+the unverified Python prediction engine and trained model bundle, restricted historical datasets, private logs,
+development-only Replit/mockup/release tooling, and the existing development Git history.
+
+No configured credential patterns matched exported text files.
+
+REVIEWED PATH-ONLY REFERENCES (no referenced contents included)
+- .gitignore (2): Ignore rules only; they protect local directories, none of whose contents are copied.
+- artifacts/api-server/src/import-context-cli.ts (1): Fallback path strings only; the documented CLI/environment overrides select local data directories.
+- artifacts/api-server/src/lib/performance/engine.test.ts (1): The test uses the included, CC BY 4.0 nflverse fixture first; the legacy path is a fallback used only if that fixture is absent.
+- artifacts/api-server/src/lib/update/scheduled.ts (1): Fallback path strings only; update directories are overridable through the documented environment variables.
+
+

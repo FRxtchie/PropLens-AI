@@ -1,0 +1,105 @@
+# Restore workspace ignore protections after the project migration removed the root file.
+
+# Dependencies and generated output
+node_modules/
+tmp/
+out-tsc/
+**/dist/
+**/.test-dist/
+**/*.tsbuildinfo
+.expo/
+.expo-shared/
+.next/
+.cache/
+.local/
+.turbo/
+.svelte-kit/
+.nuxt/
+.output/
+.vercel/
+.vite/
+coverage/
+
+# IDE and editor files
+/.idea/
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Miscellaneous local files
+/.sass-cache/
+/connect.lock
+/libpeerconnection.log
+npm-debug.log
+yarn-error.log
+testem.log
+/typings/
+.DS_Store
+Thumbs.db
+.cursor/rules/nx-rules.mdc
+.github/instructions/nx.instructions.md
+
+# Python runtime and bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.key
+**/credentials.json
+**/secrets.json
+
+# Private local data and database exports
+/PropLens_Replit_Handoff_V1 (1)/
+/db-exports/
+/database-exports/
+/private-data/
+/snapshots/
+*.dump
+*.backup
+*.sqlite
+*.sqlite3
+*.tmp
+
+# Model binaries are not included in the public source release.
+# Redistribution rights for the supplied holdout bundle have not been established.
+*.joblib
+*.pkl
+*.pickle
+
+# Local sportsbook test artifacts. Ignore rules do not erase files from existing Git history;
+# the sanitized public export excludes these files and the development history.
+/ladd_mcconkey_2025_props.csv
+/test_endzoneapi.py
+
+# Keep the handoff package local-only. If approved prediction work proceeds,
+# copy only reviewed code into the backend and stage required model/data assets
+# as private API runtime assets outside the frontend public directory, or use
+# secured object storage. Do not place these assets under artifacts/proplens' public output.
+
+# Phase 2: prediction engine runtime (venv + generated data snapshots are never committed)
+prediction-service/.venv/
+prediction-service/snapshots/
+# Staged copy of the engine's pinned Python packages. A build output, never committed: the production
+# build fills it so the deployment does not depend on the ignored virtual environment.
+prediction-service/runtime/
+
+# Phase 5 generated outputs (screenshots, exports)
+/generated-artifacts/
